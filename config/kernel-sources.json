@@ -9,8 +9,7 @@
         "vendor/waipio_GKI.config",
         "vendor/xiaomi_GKI.config",
         "vendor/marble_GKI.config",
-        "vendor/debugfs.config",
-        "vendor/infinity.config"
+        "vendor/debugfs.config"
       ]
     },
     "modules": {
