@@ -75,12 +75,7 @@ if [[ -z "${manager_commit}" ]]; then
 fi
 
 all_tags="$(git ls-remote --tags "https://github.com/${manager_repo}.git" 2>/dev/null || true)"
-manager_tag="$(echo "${all_tags}" | awk -v sha="${manager_commit}" \
-  '$1==sha && /\^\{\}$/ { sub(/.*refs\/tags\//, "", $2); sub(/\^\{\}/, "", $2); print; exit }')"
-if [[ -z "${manager_tag}" ]]; then
-  manager_tag="$(echo "${all_tags}" | awk -v sha="${manager_commit}" \
-    '$1==sha { sub(/.*refs\/tags\//, "", $2); print; exit }')"
-fi
+manager_tag="$(printf '%s\n' "${all_tags}" | bash scripts/resolve-manager-tag.sh "${manager_commit}")"
 
 if [[ "${ENABLE_SUSFS}" == "true" ]]; then
   susfs_commit="${SUSFS_COMMIT}"
@@ -111,16 +106,16 @@ if [[ "${ENABLE_SUSFS}" == "true" ]]; then
 fi
 
 {
-  echo "source_commit=${source_commit}"
-  echo "manager=${MANAGER}"
-  echo "manager_repo=${manager_repo}"
-  echo "manager_ref=${manager_effective_ref}"
-  echo "manager_commit=${manager_commit}"
-  echo "manager_tag=${manager_tag}"
-  echo "manager_setup_path=${manager_setup_path}"
-  echo "enable_susfs=${ENABLE_SUSFS}"
-  echo "susfs_kernel_branch=${SUSFS_KERNEL_BRANCH}"
-  echo "susfs_commit=${susfs_commit}"
-  echo "susfs_reported_version=${susfs_reported_version}"
-  echo "susfs_url=${susfs_url}"
+  printf 'source_commit=%q\n' "${source_commit}"
+  printf 'manager=%q\n' "${MANAGER}"
+  printf 'manager_repo=%q\n' "${manager_repo}"
+  printf 'manager_ref=%q\n' "${manager_effective_ref}"
+  printf 'manager_commit=%q\n' "${manager_commit}"
+  printf 'manager_tag=%q\n' "${manager_tag}"
+  printf 'manager_setup_path=%q\n' "${manager_setup_path}"
+  printf 'enable_susfs=%q\n' "${ENABLE_SUSFS}"
+  printf 'susfs_kernel_branch=%q\n' "${SUSFS_KERNEL_BRANCH}"
+  printf 'susfs_commit=%q\n' "${susfs_commit}"
+  printf 'susfs_reported_version=%q\n' "${susfs_reported_version}"
+  printf 'susfs_url=%q\n' "${susfs_url}"
 } | tee release/resolved-refs.env

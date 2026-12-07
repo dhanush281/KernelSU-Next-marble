@@ -161,6 +161,7 @@ if [[ "${BUILD_SCOPE}" == "full" ]]; then
   targets+=(modules)
 fi
 
+link_args=()
 if [[ "${LTO}" == "thin" ]]; then
   THINLTO_JOBS="${THINLTO_JOBS:-2}"
   THINLTO_CACHE_DIR="${THINLTO_CACHE_DIR:-${HOME}/.cache/thinlto}"
@@ -172,12 +173,13 @@ if [[ "${LTO}" == "thin" ]]; then
       "${THINLTO_JOBS}" "${THINLTO_CACHE_DIR}"
   } > "${wrapper}"
   chmod +x "${wrapper}"
-  export LD="${wrapper}"
+  # LLVM=1 sets LD in the kernel Makefile, so use a command-line override.
+  link_args+=("LD=${wrapper}")
   export THINLTO_CACHE_DIR
   echo "ThinLTO jobs=${THINLTO_JOBS} cache=${THINLTO_CACHE_DIR} via ${wrapper}" | tee -a "${RELEASE_DIR}/build.log"
 fi
 
-make -j"${JOBS}" O="${OUT_DIR}" ARCH="${ARCH}" LLVM=1 LLVM_IAS=1 CC="${CC}" "${targets[@]}" 2>&1 | tee -a "${RELEASE_DIR}/build.log"
+make -j"${JOBS}" O="${OUT_DIR}" ARCH="${ARCH}" LLVM=1 LLVM_IAS=1 CC="${CC}" "${link_args[@]}" "${targets[@]}" 2>&1 | tee -a "${RELEASE_DIR}/build.log"
 
 image_path="${OUT_DIR}/arch/arm64/boot/Image"
 if [[ ! -s "${image_path}" ]]; then
@@ -196,6 +198,14 @@ if command -v file >/dev/null 2>&1; then
 fi
 
 cp "${image_path}" "${RELEASE_DIR}/Image"
+if [[ -s "${OUT_DIR}/include/config/kernel.release" ]]; then
+  cp "${OUT_DIR}/include/config/kernel.release" "${RELEASE_DIR}/kernel.release"
+fi
+if [[ "${KERNEL_SOURCE:-}" == "lunaris-5.10.276" ]]; then
+  # Record the version reported by the manager's own Kbuild, including SUSFS forks.
+  version="$(sed -nE 's/^.*-- (KernelSU-Next|KernelSU) version: ([0-9]+).*$/\2/p' "${RELEASE_DIR}/build.log" | sort -u | head -n1)"
+  if [[ -n "$version" ]]; then printf '%s\n' "$version" > "${RELEASE_DIR}/manager-version.txt"; fi
+fi
 for file in System.map vmlinux; do
   if [[ -s "${OUT_DIR}/${file}" ]]; then
     cp "${OUT_DIR}/${file}" "${RELEASE_DIR}/${file}"

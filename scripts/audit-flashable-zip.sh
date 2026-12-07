@@ -36,6 +36,7 @@ unzip -Z1 "${zip_path}" > "${zip_listing}"
 
 missing=0
 if [[ "${KERNEL_SOURCE:-}" == "lunaris-5.10.276" ]]; then
+  required_entries+=("lunaris-build.txt")
   if grep -Eq '^(dtb|dtbo|vendor_boot|vendor_dlkm|init_boot)(/|\.img|$)' "${zip_listing}"; then
     echo "::error::Lunaris boot-only ZIP contains a non-boot partition payload"
     missing=1
@@ -60,6 +61,8 @@ if [[ "${missing}" -ne 0 ]]; then
   exit 1
 fi
 
+unzip -tq "${zip_path}"
+(cd "${release_dir}" && sha256sum -c "${zip_name}.sha256")
 zip_size="$(stat -c%s "${zip_path}")"
 if [[ "${zip_size}" -lt 5000000 ]]; then
   echo "::error::Flashable zip is unexpectedly small: ${zip_size} bytes"

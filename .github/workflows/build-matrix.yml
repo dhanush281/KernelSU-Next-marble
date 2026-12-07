@@ -241,7 +241,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             bc bison build-essential ccache cpio curl flex git jq kmod libelf-dev \
             libncurses-dev libssl-dev lld llvm clang file python3 python-is-python3 \
-            rsync unzip zip zstd
+            rsync unzip zip zstd lz4 device-tree-compiler dwarves
 
       - name: Restore Android clang cache
         if: ${{ env.TOOLCHAIN == 'android-r416183b' }}
@@ -456,7 +456,8 @@ jobs:
       - name: Apply manager
         run: bash scripts/patch-manager.sh
 
-      - name: Read manager version
+      - name: Read manager version (legacy presets)
+        if: ${{ env.KERNEL_SOURCE != 'lunaris-5.10.276' }}
         run: bash scripts/read-manager-version.sh
 
       - name: Apply SUSFS
@@ -523,16 +524,34 @@ jobs:
             kernel-source/release/kernel.config
             kernel-source/release/modules.tar.gz
             kernel-source/release/Module.symvers
+            kernel-source/release/kernel.release
+            kernel-source/release/manager-version.txt
+            kernel-source/release/build.log
+            kernel-source/release/zip-audit.txt
+
+      - name: Upload failure diagnostics
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: diagnostics-${{ matrix.label }}
+          if-no-files-found: ignore
+          retention-days: 7
+          path: |
+            release/resolved-refs.env
+            release/kernel-source.env
+            kernel-source/release/build.log
+            kernel-source/out/.config
+            kernel-source/**/*.rej
 
       - name: Save ccache
-        if: ${{ always() && inputs.enable_ccache && !cancelled() && steps.ccache-restore.outputs.cache-hit != 'true' }}
+        if: ${{ always() && inputs.enable_ccache && !cancelled() && steps.cache-context.outputs.key != '' && steps.ccache-restore.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.CCACHE_DIR }}
           key: ${{ steps.cache-context.outputs.key }}
 
       - name: Save ThinLTO cache
-        if: ${{ always() && env.LTO == 'thin' && !cancelled() && steps.thinlto-restore.outputs.cache-hit != 'true' }}
+        if: ${{ always() && env.LTO == 'thin' && !cancelled() && steps.cache-context.outputs.thinlto_key != '' && steps.thinlto-restore.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /home/runner/.cache/thinlto
@@ -595,29 +614,14 @@ jobs:
           merge-multiple: false
 
       - name: Verify artifacts
-        run: |
-          assets=()
-          for dir in release-assets/*/; do
-            [[ -f "${dir}zip-name.env" ]] || { echo "::error::Missing zip-name.env in ${dir}"; exit 1; }
-            # shellcheck disable=SC1090
-            source "${dir}zip-name.env"
-            zip_path="${dir}${zip_name}"
-            [[ -f "${zip_path}" ]] || { echo "::error::Missing zip: ${zip_path}"; exit 1; }
-            (cd "${dir}" && sha256sum -c "${zip_name}.sha256")
-            assets+=("${zip_path}")
-          done
-          printf '%s\n' "${assets[@]}" > release-assets.txt
+        run: bash scripts/verify-release-assets.sh
 
       - name: Create release
         run: |
           build_date="$(date '+%Y.%m.%d')"
           title="KernelSU forks + SUSFS | ${build_date}"
 
-          tag="${build_date}"
-          if gh release view "${tag}" >/dev/null 2>&1; then
-            echo "::error::Release ${tag} already exists"
-            exit 1
-          fi
+          tag="${build_date}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
 
           mapfile -t release_assets < release-assets.txt
           if [[ "${#release_assets[@]}" -eq 0 ]]; then
@@ -625,17 +629,19 @@ jobs:
             exit 1
           fi
 
-          sha256sum "${release_assets[@]}" > sha256sum.txt
+          for asset in "${release_assets[@]}"; do
+            (cd "$(dirname "$asset")" && sha256sum "$(basename "$asset")")
+          done > sha256sum.txt
           release_assets+=(sha256sum.txt)
 
-          cat > release-notes.md <<'EOF'
-          ## Included variants
-
-          - KernelSU
-          - KernelSU Next + SUSFS
-
-          See `sha256sum.txt` for checksum verification.
-          EOF
+          {
+            echo '## Included ZIP variants'
+            for asset in "${release_assets[@]}"; do
+              [[ "$asset" == *.zip ]] && printf -- '- %s\n' "$(basename "$asset")"
+            done
+            echo
+            echo 'See sha256sum.txt for checksum verification. Flash only on a matching ROM/kernel; boot and module ABI testing is required.'
+          } > release-notes.md
 
           gh release create "${tag}" "${release_assets[@]}" \
             --draft \

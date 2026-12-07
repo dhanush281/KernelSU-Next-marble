@@ -17,3 +17,25 @@ for lto in full thin none; do
   done
 done
 echo "Lunaris option validation passed."
+
+# Regression: git ls-remote output must never become an executable shell word.
+sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+[[ "$(printf '%s\trefs/tags/v3.4.2\n' "$sha" | bash scripts/resolve-manager-tag.sh "$sha")" == v3.4.2 ]]
+[[ "$(printf '%s\trefs/tags/v3.4.2^{}\n' "$sha" | bash scripts/resolve-manager-tag.sh "$sha")" == v3.4.2 ]]
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$tmp/flat" "$tmp/nested/variant"
+for dir in "$tmp/flat" "$tmp/nested/variant"; do
+  printf 'fixture\n' > "$dir/test.zip"
+  (cd "$dir" && sha256sum test.zip > test.zip.sha256)
+  printf 'zip_name=test.zip\n' > "$dir/zip-name.env"
+done
+bash scripts/verify-release-assets.sh "$tmp/flat" "$tmp/flat.list"
+bash scripts/verify-release-assets.sh "$tmp/nested" "$tmp/nested.list"
+[[ "$(wc -l < "$tmp/flat.list")" == 1 && "$(wc -l < "$tmp/nested.list")" == 1 ]]
+printf 'tampered\n' >> "$tmp/flat/test.zip"
+if bash scripts/verify-release-assets.sh "$tmp/flat" "$tmp/bad.list"; then
+  echo "::error::Checksum regression test accepted a corrupt ZIP"
+  exit 1
+fi
+echo "Tag and release-artifact regression checks passed."

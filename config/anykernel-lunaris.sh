@@ -58,4 +58,6 @@ dump_boot;
 [ -s "$SPLITIMG/kernel" ] || abort "Cannot inspect installed boot kernel.";
 strings "$SPLITIMG/kernel" | grep -q '^Linux version 5\.10\.276[- +]' || abort "Installed boot is not Linux 5.10.276; use the matching Lunaris ROM first.";
 backup_current_boot;
-write_boot;
+# Explicitly write only boot; never invoke generic partition flashing.
+repack_ramdisk;
+flash_boot;
