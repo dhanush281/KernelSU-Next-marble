@@ -79,6 +79,10 @@ manager_tag="$(printf '%s\n' "${all_tags}" | bash scripts/resolve-manager-tag.sh
 
 if [[ "${ENABLE_SUSFS}" == "true" ]]; then
   susfs_commit="${SUSFS_COMMIT}"
+  if [[ "${KERNEL_SOURCE:-}" == "lunaris-5.10.276" ]]; then
+    # Tested patch layout for the 5.10.276 context adaptation.
+    susfs_commit=088fd87d11809bc732c9d3d11f16b05af2c26b85
+  fi
 
   tmp_susfs="$(mktemp -d)"
   cleanup_tmp_susfs() {

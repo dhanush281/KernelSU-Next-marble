@@ -45,9 +45,11 @@ patch_suffix="${SUSFS_KERNEL_BRANCH#gki-}"
 main_patch="${patch_root}/50_add_susfs_in_gki-${patch_suffix}.patch"
 if [[ -f "${main_patch}" ]]; then
   if [[ "${KERNEL_SOURCE:-}" == "lunaris-5.10.276" ]]; then
-    # Reject fuzzy or partial application instead of producing a broken kernel.
-    patch --dry-run --batch --forward --fuzz=0 -p1 < "${main_patch}"
-    patch --batch --forward --fuzz=0 -p1 < "${main_patch}"
+    # Rebase the two known context changes without reverting upstream fixes.
+    adapted_patch="${work_root}/release/susfs-lunaris-5.10.276.patch"
+    python3 "${work_root}/scripts/adapt-susfs-5.10.276.py" "${main_patch}" "${adapted_patch}"
+    patch --dry-run --batch --forward --fuzz=0 -p1 < "${adapted_patch}"
+    patch --batch --forward --fuzz=0 -p1 < "${adapted_patch}"
   else
     patch -p1 < "${main_patch}"
   fi
