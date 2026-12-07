@@ -35,7 +35,12 @@ if [[ "${ENABLE_SUSFS}" == "true" ]]; then
 fi
 
 if [[ "${KERNEL_SOURCE:-}" == "lunaris-5.10.276" ]]; then
-  manager_default_ref=v3.4.2
+  case "${MANAGER}:${ENABLE_SUSFS}" in
+    kernelsu:false) manager_default_ref=0c0fdb960178fa12d80d6cbcfdcb6ad8be6a865d ;; # v3.3.1
+    kernelsu-next:false) manager_default_ref=4c706b5938665866ebe16944a481a7b91e3396af ;; # v3.4.2
+    kernelsu-next:true) manager_default_ref=56ae6ae415f7ccf7e2ef868a6483c92534e9f951 ;; # pershoot/dev-susfs
+    *) echo "::error::Unsupported Lunaris manager combination"; exit 1 ;;
+  esac
 fi
 
 if [[ -z "${manager_default_ref}" ]]; then
@@ -47,7 +52,11 @@ if [[ -z "${manager_default_ref}" ]]; then
   [[ -z "${manager_default_ref}" ]] && manager_default_ref="main"
 fi
 
-manager_effective_ref="${MANAGER_REF:-${manager_default_ref}}"
+if [[ "${ENABLE_SUSFS}" == "true" ]]; then
+  manager_effective_ref="${manager_default_ref}"
+else
+  manager_effective_ref="${MANAGER_REF:-${manager_default_ref}}"
+fi
 manager_setup_path="$(jq -r --arg manager "${MANAGER}" '.[$manager].setup_path' config/managers.json)"
 
 if command -v gh >/dev/null 2>&1; then
@@ -87,6 +96,7 @@ if [[ "${ENABLE_SUSFS}" == "true" ]]; then
 
   git clone --filter=blob:none --no-checkout "${SUSFS_REPO}" "${tmp_susfs}"
   git -C "${tmp_susfs}" checkout "${susfs_commit}"
+  susfs_commit="$(git -C "${tmp_susfs}" rev-parse HEAD)"
   susfs_reported_version="$(
     find "${tmp_susfs}/kernel_patches" -path '*/include/linux/susfs.h' -type f -print0 2>/dev/null |
       xargs -0 -r grep -hoE 'SUSFS_VERSION[[:space:]]+"v[0-9]+\.[0-9]+\.[0-9]+"' 2>/dev/null |

@@ -87,10 +87,15 @@ if [[ "${ENABLE_SUSFS}" == "true" ]]; then
 fi
 
 if [[ "${KERNEL_SOURCE}" == "lunaris-5.10.276" ]]; then
-  [[ "${MANAGER}" == "kernelsu-next" && "${ENABLE_SUSFS}" == "false" && "${BUILD_SCOPE}" == "image-only" && "${LTO}" == "full" ]] || {
-    echo "::error::Lunaris requires KernelSU-Next, no SUSFS, image-only and stock full LTO (auto)."
-    exit 1
-  }
+  if [[ "${LTO}" != "full" ]]; then
+    echo "::warning::Non-stock LTO selection is experimental; matching ROM module ABI is not verified."
+  fi
+  if [[ "${LTO}" == "none" ]]; then
+    echo "::warning::No LTO also disables stock Clang CFI. Do not use as a production kernel."
+  fi
+  if [[ "${BUILD_SCOPE}" == "full" ]]; then
+    echo "Full scope builds in-tree kernel modules separately; external Qualcomm modules require the ROM build system."
+  fi
 fi
 
 echo "Input validation passed"

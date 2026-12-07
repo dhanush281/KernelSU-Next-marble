@@ -20,6 +20,10 @@ source_ref_input = os.environ.get("SOURCE_REF_INPUT", "")
 
 SHORT = {"aosp-pablo": "aosp", "clo-marble": "clo"}
 
+if all_sources and kernel_source_input == "lunaris-5.10.276":
+    print("::error::All sources combines the legacy AOSP/CLO presets only. For Lunaris select Build ALL managers instead.", file=sys.stderr)
+    sys.exit(1)
+
 if all_sources and source_ref_input:
     print("::error::Leave 'source_ref' empty when building both sources (it would apply to both).", file=sys.stderr)
     sys.exit(1)
@@ -38,24 +42,23 @@ for source in sources:
         if not build_all and wanted != "true":
             continue
         meta = managers[manager]
-        if source == "lunaris-5.10.276" and manager != "kernelsu-next":
-            print("::error::Lunaris preset supports KernelSU-Next only. Select only its checkbox.", file=sys.stderr)
-            sys.exit(1)
         susfs = meta.get("susfs")
         manager_susfs = bool(susfs) and susfs is not False
-        if enable_susfs_override == "false" or source == "lunaris-5.10.276":
+        if enable_susfs_override == "false":
             manager_susfs = False
-        label = f"{SHORT.get(source, source)}-{manager}"
-        if manager_susfs:
-            label += "-susfs"
-        include.append(
-            {
+        variants = [manager_susfs]
+        if source == "lunaris-5.10.276" and build_all and manager_susfs:
+            variants = [False, True]
+        for with_susfs in variants:
+            label = f"{SHORT.get(source, source)}-{manager}"
+            if with_susfs:
+                label += "-susfs"
+            include.append({
                 "source": source,
                 "manager": manager,
-                "enable_susfs": "true" if manager_susfs else "false",
+                "enable_susfs": "true" if with_susfs else "false",
                 "label": label,
-            }
-        )
+            })
 
 if not include:
     print("::error::No managers selected. Enable at least one build_* checkbox.", file=sys.stderr)

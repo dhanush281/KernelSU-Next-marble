@@ -33,11 +33,13 @@ Always use the kernel package corresponding to your ROM's build date.
 
 ## Lunaris-AOSP (Android 16) — Linux 5.10.276
 
-Use **Build Marble Kernel** with kernel source `lunaris-5.10.276`, **KernelSU-Next** only, source ref empty, image-only, toolchain auto and LTO auto (full LTO, as in the stock GKI config). SUSFS is disabled for this preset; other presets are unchanged. KernelSU-Next v3.4.2 is resolved to its commit at build time.
+Use **Build Marble Kernel** with kernel source `lunaris-5.10.276` and source ref empty. Choose KernelSU v3.3.1, KernelSU-Next v3.4.2, or KernelSU-Next + SUSFS (pershoot/dev-susfs pinned commit). Enable Build ALL and SUSFS to generate all three variants; disable SUSFS for the two plain managers. Official KernelSU is always built without SUSFS. The SUSFS Android 12 5.10 patch is checked before application and fails on mismatches; its resolved commit is recorded in build info.
+
+Toolchain auto uses the preset default, and LTO auto retains full LTO with stock CFI. Thin and no LTO are experimental (no LTO disables CFI). Use image-only for a normal boot ZIP; full builds additionally export in-tree .ko modules, Module.symvers when generated, and kernel.config in the workflow artifact. External Qualcomm vendor modules and device trees still require the complete ROM build and are never flashed by this ZIP. All sources remains the legacy AOSP/CLO combined workflow; use Build ALL managers for Lunaris.
 
 The preset uses `dhanush281/android_kernel_xiaomi_sm8450@5.10.276` and the ROM's four GKI fragments. The package replaces only the boot kernel Image, checks for Linux 5.10.276 in the current boot image and saves a boot backup before flashing. It does not replace vendor_boot, DTBO or modules. Use only with the matching Lunaris Android 16 build and kernel source; a version match alone does not establish ABI compatibility. Keep the original boot image available and test boot, Wi-Fi, camera and fingerprint before distributing. The standalone builder toolchain is not guaranteed to match the ROM compiler.
 
-Expected artifact: `lunaris-5.10.276-ksunext-marble-YYYY.MM.DD.zip`.
+Expected ZIP names: `lunaris-5.10.276-ksun-marble-YYYY.MM.DD.zip`, `lunaris-5.10.276-ksunext-marble-YYYY.MM.DD.zip`, and `lunaris-5.10.276-ksunext_susfs-marble-YYYY.MM.DD.zip`. Non-stock LTO ZIPs carry an experimental suffix. Build options are implemented, not evidence of a successful compile or device boot.
 
 ## Downloads
 
@@ -53,10 +55,10 @@ This repository uses GitHub Actions to build flashable kernel zips.
 
 | Option | Description |
 |--------|-------------|
-| **Kernel source** | `aosp-pablo` for AOSP-based ROMs, `clo-marble` for AOSPA-based ROMs |
+| **Kernel source** | `aosp-pablo` for AOSP-based ROMs, `clo-marble` for AOSPA-based ROMs, `lunaris-5.10.276` for Lunaris |
 | **Source ref** | Leave empty to use preset default branch, or enter a branch/tag/commit to test |
 | **Toolchain** | Leave as `auto` (uses preset's recommended toolchain) |
-| **Build: ALL managers** | Check to build all 4 managers at once |
+| **Build: ALL managers** | Build both managers; on Lunaris with SUSFS enabled, also build the plain Next variant |
 | **Enable SUSFS** | Leave checked (default), uncheck to build without SUSFS |
 | **Create draft release** | Check to auto-create a draft GitHub Release with all ZIPs |
 

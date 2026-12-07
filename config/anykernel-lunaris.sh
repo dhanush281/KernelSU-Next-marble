@@ -1,6 +1,6 @@
 # AnyKernel3: Lunaris-AOSP marble, boot Image only
 properties() { '
-kernel.string=Lunaris-AOSP 5.10.276 | KernelSU-Next
+kernel.string=Lunaris-AOSP 5.10.276 | KernelSU
 do.devicecheck=1
 do.modules=0
 do.systemless=1
@@ -19,8 +19,13 @@ patch_vbmeta_flag=auto;
 . tools/ak3-core.sh;
 
 SRC=lunaris-5.10.276;
-name=kernelsu-next;
-ui_print "Lunaris-AOSP | KernelSU-Next | Linux 5.10.276";
+name="$(sed -n 's/^manager=//p' "$AKHOME/lunaris-build.txt")";
+case "$name" in kernelsu|kernelsu-next) ;; *) abort "Missing or invalid build metadata.";; esac;
+lto="$(sed -n 's/^lto=//p' "$AKHOME/lunaris-build.txt")";
+case "$lto" in full|thin|none) ;; *) abort "Invalid LTO metadata.";; esac;
+ui_print "Lunaris-AOSP | $name | Linux 5.10.276";
+ui_print "LTO: $lto";
+[ "$lto" = full ] || ui_print "WARNING: Experimental non-stock LTO; module compatibility unverified.";
 ui_print "Boot Image only; vendor_boot, DTBO and modules are unchanged.";
 [ -s "$AKHOME/Image" ] || abort "Missing kernel Image.";
 

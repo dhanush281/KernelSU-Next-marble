@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       build_all:
-        description: "Build: ALL managers"
+        description: "Build ALL managers (Lunaris: also plain Next when SUSFS is enabled)"
         type: boolean
         default: false
       build_kernelsu:
@@ -32,7 +32,7 @@ on:
         required: false
         default: ""
       build_scope:
-        description: Build target set
+        description: "Build target set (full also exports in-tree modules, not vendor modules)"
         type: choice
         default: image-only
         options:
@@ -89,6 +89,9 @@ jobs:
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           persist-credentials: false
+
+      - name: Validate builder scripts and Lunaris matrix
+        run: bash scripts/test-lunaris-options.sh
 
       - name: Generate build matrix
         id: gen
@@ -194,7 +197,7 @@ jobs:
           df -h /
 
       - name: Setup swap for LTO
-        if: ${{ inputs.lto != 'none' }}
+        if: ${{ env.LTO != 'none' }}
         uses: pierotofy/set-swap-space@49819abfb41bd9b44fb781159c033dba90353a7c # v1.0
         with:
           swap-size-gb: 16
@@ -484,6 +487,9 @@ jobs:
             kernel-source/release/*.zip.sha256
             kernel-source/release/build-info.txt
             kernel-source/release/zip-name.env
+            kernel-source/release/kernel.config
+            kernel-source/release/modules.tar.gz
+            kernel-source/release/Module.symvers
 
       - name: Save ccache
         if: ${{ always() && inputs.enable_ccache && !cancelled() && steps.ccache-restore.outputs.cache-hit != 'true' }}

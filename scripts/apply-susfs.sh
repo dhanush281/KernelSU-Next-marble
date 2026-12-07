@@ -44,7 +44,13 @@ pushd "${KERNEL_DIR}" >/dev/null
 patch_suffix="${SUSFS_KERNEL_BRANCH#gki-}"
 main_patch="${patch_root}/50_add_susfs_in_gki-${patch_suffix}.patch"
 if [[ -f "${main_patch}" ]]; then
-  patch -p1 < "${main_patch}"
+  if [[ "${KERNEL_SOURCE:-}" == "lunaris-5.10.276" ]]; then
+    # Reject fuzzy or partial application instead of producing a broken kernel.
+    patch --dry-run --batch --forward --fuzz=0 -p1 < "${main_patch}"
+    patch --batch --forward --fuzz=0 -p1 < "${main_patch}"
+  else
+    patch -p1 < "${main_patch}"
+  fi
 else
   echo "::error::Missing main SUSFS kernel patch for ${SUSFS_KERNEL_BRANCH}"
   exit 1
@@ -62,13 +68,13 @@ ls -la fs/susfs.c 2>/dev/null || echo "susfs.c NOT found in fs/"
 
 manager_kconfig=""
 if [[ -L "drivers/kernelsu" ]]; then
-  target="$(readlink drivers/kernelsu)"
+  target="$(realpath drivers/kernelsu)"
   if [[ -f "${target}/Kconfig" ]]; then
     manager_kconfig="${target}/Kconfig"
   fi
 fi
 if [[ -z "${manager_kconfig}" && -L "common/drivers/kernelsu" ]]; then
-  target="$(readlink common/drivers/kernelsu)"
+  target="$(realpath common/drivers/kernelsu)"
   if [[ -f "${target}/Kconfig" ]]; then
     manager_kconfig="${target}/Kconfig"
   fi

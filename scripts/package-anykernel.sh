@@ -42,7 +42,11 @@ if [[ "${ENABLE_SUSFS}" == "true" ]]; then
 fi
 
 build_date="$(date '+%Y.%m.%d')"
-zip_name="${preset_prefix}${manager_token}${susfs_segment}-marble-${build_date}.zip"
+variant_suffix=""
+if [[ "${KERNEL_SOURCE}" == "lunaris-5.10.276" && "${LTO}" != "full" ]]; then
+  variant_suffix="-${LTO}lto-experimental"
+fi
+zip_name="${preset_prefix}${manager_token}${susfs_segment}${variant_suffix}-marble-${build_date}.zip"
 
 if [[ "${PACKAGE_NAME_ONLY:-false}" == "true" ]]; then
   printf '%s\n' "${zip_name}"
@@ -61,6 +65,7 @@ cp LICENSE "${work_dir}/ak3/LICENSE"
 cp "${image_path}" "${work_dir}/ak3/Image"
 if [[ "${KERNEL_SOURCE}" == "lunaris-5.10.276" ]]; then
   cp config/anykernel-lunaris.sh "${work_dir}/ak3/anykernel.sh"
+  printf 'manager=%s\nsusfs=%s\nlto=%s\n' "${MANAGER}" "${ENABLE_SUSFS}" "${LTO}" > "${work_dir}/ak3/lunaris-build.txt"
 else
 for dt_file in dtb dtbo; do
   if [[ -s "${release_dir}/${dt_file}" ]]; then

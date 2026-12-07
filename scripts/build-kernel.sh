@@ -103,6 +103,8 @@ esac
 scripts/config --file "${OUT_DIR}/.config" -e KSU
 if [[ "${ENABLE_SUSFS}" == "true" ]]; then
   scripts/config --file "${OUT_DIR}/.config" -e KSU_SUSFS
+else
+  scripts/config --file "${OUT_DIR}/.config" -d KSU_SUSFS
 fi
 
 LTO="${LTO:-thin}"
@@ -111,8 +113,8 @@ case "${LTO}" in
   none)
     scripts/config --file "${OUT_DIR}/.config" \
       -d LTO_CLANG -d LTO_CLANG_THIN -d LTO_CLANG_FULL -e LTO_NONE || true
-    # Also clear common Android synonyms if present
-    scripts/config --file "${OUT_DIR}/.config" -e LTO_CLANG_NONE 2>/dev/null || true
+    # CFI depends on LTO in this 5.10 tree; make this explicit.
+    scripts/config --file "${OUT_DIR}/.config" -d CFI_CLANG -d CFI_CLANG_SHADOW -d CFI_PERMISSIVE
     ;;
   thin)
     scripts/config --file "${OUT_DIR}/.config" \
@@ -140,6 +142,19 @@ if [[ "${ENABLE_SUSFS}" == "true" ]] && ! grep -q '^CONFIG_KSU_SUSFS=y$' "${OUT_
   exit 1
 fi
 
+case "${LTO}" in
+  none) expected_lto=CONFIG_LTO_NONE ;;
+  thin) expected_lto=CONFIG_LTO_CLANG_THIN ;;
+  full) expected_lto=CONFIG_LTO_CLANG_FULL ;;
+esac
+if [[ "${KERNEL_SOURCE:-}" == "lunaris-5.10.276" ]]; then
+  grep -qx "${expected_lto}=y" "${OUT_DIR}/.config" || { echo "::error::Requested LTO was not selected by Kconfig"; exit 1; }
+  if [[ "${LTO}" != "none" ]]; then
+    grep -qx 'CONFIG_CFI_CLANG=y' "${OUT_DIR}/.config" || { echo "::error::Stock CFI was lost"; exit 1; }
+  fi
+  cp "${OUT_DIR}/.config" "${RELEASE_DIR}/kernel.config"
+fi
+
 targets=(Image)
 if [[ "${KERNEL_SOURCE:-}" != "lunaris-5.10.276" ]]; then targets+=(dtbs); fi
 if [[ "${BUILD_SCOPE}" == "full" ]]; then
@@ -158,7 +173,6 @@ if [[ "${LTO}" == "thin" ]]; then
   } > "${wrapper}"
   chmod +x "${wrapper}"
   export LD="${wrapper}"
-  export HOSTLD="${wrapper}"
   export THINLTO_CACHE_DIR
   echo "ThinLTO jobs=${THINLTO_JOBS} cache=${THINLTO_CACHE_DIR} via ${wrapper}" | tee -a "${RELEASE_DIR}/build.log"
 fi
@@ -199,7 +213,11 @@ fi
 
 if [[ "${BUILD_SCOPE}" == "full" ]]; then
   if find "${OUT_DIR}" -name '*.ko' -print -quit | grep -q .; then
-    find "${OUT_DIR}" -name '*.ko' -print0 | tar --null -T - -czf "${RELEASE_DIR}/modules.tar.gz"
+    (cd "${OUT_DIR}" && find . -type f -name '*.ko' -print0 | tar --null -T - -czf "../${RELEASE_DIR}/modules.tar.gz")
+    if [[ -s "${OUT_DIR}/Module.symvers" ]]; then cp "${OUT_DIR}/Module.symvers" "${RELEASE_DIR}/Module.symvers"; fi
+  else
+    echo "::error::Full build did not produce any kernel modules"
+    exit 1
   fi
 fi
 
