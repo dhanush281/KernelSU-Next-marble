@@ -59,12 +59,16 @@ work_dir="$(mktemp -d)"
 rsync -a ak3/ "${work_dir}/ak3/"
 cp LICENSE "${work_dir}/ak3/LICENSE"
 cp "${image_path}" "${work_dir}/ak3/Image"
+if [[ "${KERNEL_SOURCE}" == "lunaris-5.10.276" ]]; then
+  cp config/anykernel-lunaris.sh "${work_dir}/ak3/anykernel.sh"
+else
 for dt_file in dtb dtbo; do
   if [[ -s "${release_dir}/${dt_file}" ]]; then
     cp "${release_dir}/${dt_file}" "${work_dir}/ak3/${dt_file}"
     echo "Packaged ${dt_file} for vendor_boot flashing" | tee -a "${release_dir}/build.log"
   fi
 done
+fi
 
 pushd "${work_dir}/ak3" >/dev/null
 zip -r9 "${OLDPWD}/${release_dir}/${zip_name}" . -x ".git/*" "README.md" "*placeholder*" "banner" "banner.txt"

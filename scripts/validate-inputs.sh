@@ -86,4 +86,11 @@ if [[ "${ENABLE_SUSFS}" == "true" ]]; then
   esac
 fi
 
+if [[ "${KERNEL_SOURCE}" == "lunaris-5.10.276" ]]; then
+  [[ "${MANAGER}" == "kernelsu-next" && "${ENABLE_SUSFS}" == "false" && "${BUILD_SCOPE}" == "image-only" && "${LTO}" == "full" ]] || {
+    echo "::error::Lunaris requires KernelSU-Next, no SUSFS, image-only and stock full LTO (auto)."
+    exit 1
+  }
+fi
+
 echo "Input validation passed"

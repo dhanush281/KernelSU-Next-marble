@@ -31,6 +31,14 @@ Always use the kernel package corresponding to your ROM's build date.
 - AOSPA / Paranoid Android
 - Neoteric OS
 
+## Lunaris-AOSP (Android 16) — Linux 5.10.276
+
+Use **Build Marble Kernel** with kernel source `lunaris-5.10.276`, **KernelSU-Next** only, source ref empty, image-only, toolchain auto and LTO auto (full LTO, as in the stock GKI config). SUSFS is disabled for this preset; other presets are unchanged. KernelSU-Next v3.4.2 is resolved to its commit at build time.
+
+The preset uses `dhanush281/android_kernel_xiaomi_sm8450@5.10.276` and the ROM's four GKI fragments. The package replaces only the boot kernel Image, checks for Linux 5.10.276 in the current boot image and saves a boot backup before flashing. It does not replace vendor_boot, DTBO or modules. Use only with the matching Lunaris Android 16 build and kernel source; a version match alone does not establish ABI compatibility. Keep the original boot image available and test boot, Wi-Fi, camera and fingerprint before distributing. The standalone builder toolchain is not guaranteed to match the ROM compiler.
+
+Expected artifact: `lunaris-5.10.276-ksunext-marble-YYYY.MM.DD.zip`.
+
 ## Downloads
 
 Download the latest release from the [Releases](../../releases) section.
@@ -57,6 +65,7 @@ This repository uses GitHub Actions to build flashable kernel zips.
 
 ## Credits
 
+- [Dhanush's marble kernel source](https://github.com/dhanush281/android_kernel_xiaomi_sm8450/tree/5.10.276)
 - [KernelSU Next Team](https://github.com/KernelSU-Next/KernelSU-Next)
 - [SUSFS Developers](https://gitlab.com/simonpunk/susfs4ksu/-/tree/gki-android12-5.10?ref_type=heads)
 - [osm0sis (AnyKernel3)](https://github.com/osm0sis/AnyKernel3)

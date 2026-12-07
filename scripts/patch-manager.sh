@@ -59,5 +59,9 @@ if [[ ! -f "${kernelsu_path}/Kconfig" ]]; then
   ls -la "${kernelsu_path}/" 2>/dev/null || true
   exit 1
 fi
+if [[ "${KERNEL_SOURCE:-}" == "lunaris-5.10.276" ]]; then
+  actual="$(git -C "${kernelsu_path}" rev-parse HEAD)"
+  [[ "${actual}" == "${manager_commit}" ]] || { echo "::error::KernelSU-Next checkout differs from resolved commit"; exit 1; }
+fi
 echo "${MANAGER} integration verified at ${kernelsu_path}"
 popd >/dev/null

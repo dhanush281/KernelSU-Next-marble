@@ -34,6 +34,10 @@ if [[ "${ENABLE_SUSFS}" == "true" ]]; then
   fi
 fi
 
+if [[ "${KERNEL_SOURCE:-}" == "lunaris-5.10.276" ]]; then
+  manager_default_ref=v3.4.2
+fi
+
 if [[ -z "${manager_default_ref}" ]]; then
   if command -v gh >/dev/null 2>&1; then
     manager_default_ref="$(gh api "repos/${manager_repo}" --jq .default_branch)"

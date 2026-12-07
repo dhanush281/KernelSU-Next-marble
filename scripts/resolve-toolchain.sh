@@ -21,10 +21,8 @@ if [[ -f release/kernel-source.env ]]; then
 fi
 
 TOOLCHAIN="${TOOLCHAIN:-auto}"
-if [[ -n "${RECOMMENDED_TOOLCHAIN:-}" ]]; then
-  TOOLCHAIN="${RECOMMENDED_TOOLCHAIN}"
-elif [[ "${TOOLCHAIN}" == "auto" || -z "${TOOLCHAIN}" ]]; then
-  TOOLCHAIN="android-r416183b"
+if [[ "${TOOLCHAIN}" == "auto" || -z "${TOOLCHAIN}" ]]; then
+  TOOLCHAIN="${RECOMMENDED_TOOLCHAIN:-android-r416183b}"
 fi
 
 case "${TOOLCHAIN}" in
@@ -35,7 +33,11 @@ case "${TOOLCHAIN}" in
     ;;
 esac
 
+if [[ "${LTO:-auto}" == "auto" ]]; then
+  if [[ "${KERNEL_SOURCE:-}" == "lunaris-5.10.276" ]]; then LTO=full; else LTO=thin; fi
+fi
 echo "TOOLCHAIN=${TOOLCHAIN}"
+echo "LTO=${LTO}"
 if [[ -n "${GITHUB_ENV:-}" ]]; then
-  echo "TOOLCHAIN=${TOOLCHAIN}" >> "${GITHUB_ENV}"
+  printf 'TOOLCHAIN=%s\nLTO=%s\n' "${TOOLCHAIN}" "${LTO}" >> "${GITHUB_ENV}"
 fi

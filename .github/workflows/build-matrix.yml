@@ -22,6 +22,7 @@ on:
         options:
           - aosp-pablo
           - clo-marble
+          - lunaris-5.10.276
       all_sources:
         description: "Build BOTH aosp-pablo and clo-marble and make one combined zip (tick both managers; leave source_ref empty)"
         type: boolean
@@ -49,8 +50,9 @@ on:
       lto:
         description: "Clang LTO mode"
         type: choice
-        default: thin
+        default: auto
         options:
+          - auto
           - none
           - thin
           - full
@@ -106,7 +108,7 @@ jobs:
     name: Build - ${{ matrix.label }}
     needs: setup
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.setup.outputs.matrix) }}
@@ -366,7 +368,7 @@ jobs:
 
       - name: Generate ccache key
         id: cache-context
-        if: ${{ inputs.enable_ccache || inputs.lto == 'thin' }}
+        if: ${{ inputs.enable_ccache || env.LTO == 'thin' }}
         run: |
           source config/marble.env
           source release/resolved-refs.env
@@ -407,7 +409,7 @@ jobs:
 
       - name: Restore ThinLTO cache
         id: thinlto-restore
-        if: ${{ inputs.lto == 'thin' }}
+        if: ${{ env.LTO == 'thin' }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /home/runner/.cache/thinlto
@@ -491,7 +493,7 @@ jobs:
           key: ${{ steps.cache-context.outputs.key }}
 
       - name: Save ThinLTO cache
-        if: ${{ always() && inputs.lto == 'thin' && !cancelled() && steps.thinlto-restore.outputs.cache-hit != 'true' }}
+        if: ${{ always() && env.LTO == 'thin' && !cancelled() && steps.thinlto-restore.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /home/runner/.cache/thinlto

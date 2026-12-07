@@ -38,9 +38,12 @@ for source in sources:
         if not build_all and wanted != "true":
             continue
         meta = managers[manager]
+        if source == "lunaris-5.10.276" and manager != "kernelsu-next":
+            print("::error::Lunaris preset supports KernelSU-Next only. Select only its checkbox.", file=sys.stderr)
+            sys.exit(1)
         susfs = meta.get("susfs")
         manager_susfs = bool(susfs) and susfs is not False
-        if enable_susfs_override == "false":
+        if enable_susfs_override == "false" or source == "lunaris-5.10.276":
             manager_susfs = False
         label = f"{SHORT.get(source, source)}-{manager}"
         if manager_susfs:

@@ -38,5 +38,20 @@
     "devicetrees": {
       "repo": "android_kernel_xiaomi_sm8450-devicetrees"
     }
+  },
+  "lunaris-5.10.276": {
+    "owner": "dhanush281",
+    "branch": "5.10.276",
+    "kernel": {
+      "repo": "android_kernel_xiaomi_sm8450",
+      "defconfig": "gki_defconfig",
+      "toolchain": "llvm-22.1.8",
+      "config_fragments": [
+        "vendor/waipio_GKI.config",
+        "vendor/xiaomi_GKI.config",
+        "vendor/marble_GKI.config",
+        "vendor/debugfs.config"
+      ]
+    }
   }
 }

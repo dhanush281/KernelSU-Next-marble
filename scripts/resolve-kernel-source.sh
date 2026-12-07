@@ -31,7 +31,7 @@ if kernel_source not in presets:
     sys.exit(1)
 
 preset = presets[kernel_source]
-org = kernel_source
+org = preset.get("owner") or kernel_source
 branch = preset.get("branch") or ""
 kernel = preset.get("kernel") or {}
 modules = preset.get("modules") or {}

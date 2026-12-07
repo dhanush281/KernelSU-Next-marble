@@ -35,6 +35,12 @@ zip_listing="$(mktemp)"
 unzip -Z1 "${zip_path}" > "${zip_listing}"
 
 missing=0
+if [[ "${KERNEL_SOURCE:-}" == "lunaris-5.10.276" ]]; then
+  if grep -Eq '^(dtb|dtbo|vendor_boot|vendor_dlkm|init_boot)(/|\.img|$)' "${zip_listing}"; then
+    echo "::error::Lunaris boot-only ZIP contains a non-boot partition payload"
+    missing=1
+  fi
+fi
 for entry in "${required_entries[@]}"; do
   if ! grep -Fxq "${entry}" "${zip_listing}"; then
     echo "::error::Missing required zip entry: ${entry}"

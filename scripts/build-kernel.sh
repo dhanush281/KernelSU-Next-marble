@@ -20,6 +20,9 @@ fi
 
 pushd "${KERNEL_DIR}" >/dev/null
 mkdir -p "${OUT_DIR}" "${RELEASE_DIR}"
+if [[ "${KERNEL_SOURCE:-}" == "lunaris-5.10.276" ]]; then
+  [[ "$(make -s kernelversion)" == "5.10.276" ]] || { echo "::error::Expected Linux 5.10.276"; exit 1; }
+fi
 
 export ARCH
 export SUBARCH="${ARCH}"
@@ -137,7 +140,8 @@ if [[ "${ENABLE_SUSFS}" == "true" ]] && ! grep -q '^CONFIG_KSU_SUSFS=y$' "${OUT_
   exit 1
 fi
 
-targets=(Image dtbs)
+targets=(Image)
+if [[ "${KERNEL_SOURCE:-}" != "lunaris-5.10.276" ]]; then targets+=(dtbs); fi
 if [[ "${BUILD_SCOPE}" == "full" ]]; then
   targets+=(modules)
 fi
@@ -184,11 +188,11 @@ for file in System.map vmlinux; do
   fi
 done
 
-if find "${OUT_DIR}/arch/arm64/boot/dts" -name '*.dtb' -print -quit | grep -q .; then
+if [[ "${KERNEL_SOURCE:-}" != "lunaris-5.10.276" ]] && find "${OUT_DIR}/arch/arm64/boot/dts" -name '*.dtb' -print -quit | grep -q .; then
   find "${OUT_DIR}/arch/arm64/boot/dts" -name '*.dtb' -exec cat {} + > "${RELEASE_DIR}/dtb"
   echo "Packaged dtb ($(stat -c%s "${RELEASE_DIR}/dtb") bytes from $(find "${OUT_DIR}/arch/arm64/boot/dts" -name '*.dtb' | wc -l) files)" | tee -a "${RELEASE_DIR}/build.log"
 fi
-if find "${OUT_DIR}/arch/arm64/boot/dts" -name '*.dtbo' -print -quit | grep -q .; then
+if [[ "${KERNEL_SOURCE:-}" != "lunaris-5.10.276" ]] && find "${OUT_DIR}/arch/arm64/boot/dts" -name '*.dtbo' -print -quit | grep -q .; then
   find "${OUT_DIR}/arch/arm64/boot/dts" -name '*.dtbo' -exec cat {} + > "${RELEASE_DIR}/dtbo"
   echo "Packaged dtbo ($(stat -c%s "${RELEASE_DIR}/dtbo") bytes from $(find "${OUT_DIR}/arch/arm64/boot/dts" -name '*.dtbo' | wc -l) files)" | tee -a "${RELEASE_DIR}/build.log"
 fi
