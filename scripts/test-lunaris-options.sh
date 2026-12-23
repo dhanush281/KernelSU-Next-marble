@@ -11,9 +11,9 @@ run_matrix false false true true | jq -e '.include | length == 1 and .[0].enable
 for lto in full thin none; do
   for scope in image-only full; do
     for manager in kernelsu kernelsu-next; do
-      env KERNEL_SOURCE=lunaris-5.10.276 SOURCE_REPO=dhanush281/android_kernel_xiaomi_sm8450 SOURCE_REF=5.10.276 MANAGER="$manager" ENABLE_SUSFS=false BUILD_SCOPE="$scope" LTO="$lto" bash scripts/validate-inputs.sh
+      env KERNEL_SOURCE=lunaris-5.10.276 SOURCE_REPO=dhanush281/android_kernel_xiaomi_sm8450 SOURCE_REF=16.2 MANAGER="$manager" ENABLE_SUSFS=false BUILD_SCOPE="$scope" LTO="$lto" bash scripts/validate-inputs.sh
     done
-    env KERNEL_SOURCE=lunaris-5.10.276 SOURCE_REPO=dhanush281/android_kernel_xiaomi_sm8450 SOURCE_REF=5.10.276 MANAGER=kernelsu-next ENABLE_SUSFS=true BUILD_SCOPE="$scope" LTO="$lto" bash scripts/validate-inputs.sh
+    env KERNEL_SOURCE=lunaris-5.10.276 SOURCE_REPO=dhanush281/android_kernel_xiaomi_sm8450 SOURCE_REF=16.2 MANAGER=kernelsu-next ENABLE_SUSFS=true BUILD_SCOPE="$scope" LTO="$lto" bash scripts/validate-inputs.sh
   done
 done
 echo "Lunaris option validation passed."
