@@ -41,7 +41,7 @@
   },
   "lunaris-5.10.276": {
     "owner": "dhanush281",
-    "branch": "5.10.276",
+    "branch": "16.2",
     "kernel": {
       "repo": "android_kernel_xiaomi_sm8450",
       "defconfig": "gki_defconfig",
