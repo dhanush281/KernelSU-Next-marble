@@ -60,6 +60,10 @@ if [[ ! -f "${kernelsu_path}/Kconfig" ]]; then
   exit 1
 fi
 if [[ "${KERNEL_SOURCE:-}" == "lunaris-5.10.276" ]]; then
+  # setup.sh only warns if checkout fails, and a normal clone omits pins that
+  # upstream has since rebased away. Fetch the exact commit before verifying.
+  git -C "${kernelsu_path}" fetch origin "${manager_commit}"
+  git -C "${kernelsu_path}" checkout --detach "${manager_commit}"
   actual="$(git -C "${kernelsu_path}" rev-parse HEAD)"
   [[ "${actual}" == "${manager_commit}" ]] || { echo "::error::KernelSU-Next checkout differs from resolved commit"; exit 1; }
 fi
